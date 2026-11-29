@@ -258,5 +258,13 @@ h2 { margin: 0; font-size: clamp(1.9rem, 3vw, 2.75rem); line-height: 1.15; }
 }
 
 #content #footnotes { margin-block-start: 2.5rem; }
-#postamble { padding-block: 1rem; color: var(--muted); }
-#postamble p { margin: .25rem 0; }
+#postamble {
+  padding-block: .75rem 2rem;
+  color: var(--muted);
+}
+
+#postamble .date {
+  margin: 0;
+  font: .875rem/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
