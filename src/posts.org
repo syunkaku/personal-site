@@ -1,3 +1,4 @@
 #+TITLE: All posts
 
+- [[file:posts/basic-emacs-config.org][ref: Basic configurations of Emacs]]
 - [[file:posts/anxiety-disorder.org][精神压力躯体化与应对]]

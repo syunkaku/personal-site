@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ref: Basic configurations of Emacs</title>
+<meta name="generator" content="Org Mode" />
+<link rel="stylesheet" type="text/css" href="/css/styles.css" />
+</head>
+<body>
+<div id="org-div-home-and-up">
+ <a accesskey="H" data-none-used-html-up="" href="/"> HOME </a>
+</div><div id="content" class="content">
+<header>
+<h1 class="title">ref: Basic configurations of Emacs</h1>
+</header><p>
+For my own reference - sometimes I need to configuer Emacs as a basic editor on a machine where I don't want to login to my codeberg to grab a copy of my dotfiles.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-elisp"><code><span style="font-weight: bold; font-style: italic;">;; </span><span style="font-weight: bold; font-style: italic;">-*- lexical-binding: t; -*-
+</span>(<span style="font-weight: bold;">setq</span> make-backup-files nil
+      calendar-week-start-day 1
+      large-file-warning-threshold 100000000
+      vc-follow-symlinks t
+      inhibit-startup-screen t
+      system-time-locale <span style="font-style: italic;">"en_US.UTF-8"</span>
+      x-stretch-cursor t
+      confirm-kill-processes nil
+      view-read-only t
+      gc-cons-threshold 100000000
+      redisplay-skip-fontification-on-input t
+      highlight-nonselected-windows nil
+      kill-do-not-save-duplicates t
+      window-combination-resize t
+      help-window-select t
+      use-short-answers t
+      history-delete-duplicates t
+      mml-secure-openpgp-sign-with-sender t
+      read-process-output-max (* 4 1024 1024)
+      isearch-lazy-count t
+      lazy-count-prefix-format <span style="font-style: italic;">"(%s/%s) "</span>
+      lazy-count-suffix-format nil
+      diff-font-lock-syntax nil
+      ediff-split-window-function 'split-window-horizontally
+      ediff-window-setup-function 'ediff-setup-windows-plain
+      mml-secure-openpgp-encrypt-to-self t
+      mml-secure-openpgp-sign-with-sender t
+      mml-secure-smime-encrypt-to-self t
+      mml-secure-smime-sign-with-sender t
+      message-forward-as-mime t
+      epa-keys-select-method 'minibuffer
+      help-window-keep-selected t
+      proced-auto-update-flag 'visible
+      proced-enable-color-flag t
+      browse-url-browser-function 'browse-url-default-browser
+      browse-url-secondary-browser-function 'eww-browse-url
+      read-file-name-completion-ignore-case t
+      read-buffer-completion-ignore-case t
+      completion-ignore-case t
+      epg-pinentry-mode 'loopback
+      bookmark-save-flag 1)
+
+(<span style="font-weight: bold;">setq-default</span> truncate-lines t
+              backup-inhibited t
+              bidi-display-reordering 'left-to-right
+              bidi-paragraph-direction 'left-to-right
+              bidi-inhibit-bpa t
+              cursor-in-non-selected-windows nil)
+
+<span style="font-weight: bold; font-style: italic;">;;</span><span style="font-weight: bold; font-style: italic;">(add-to-list 'default-frame-alist '(font . "DejaVu Sans Mono-13"))
+</span>
+(tool-bar-mode -1)
+(global-visual-line-mode t)
+(which-key-mode 1)
+(delete-selection-mode 1)
+
+(<span style="font-weight: bold;">use-package</span> vertico
+  <span style="font-weight: bold;">:ensure</span> t
+  <span style="font-weight: bold;">:config</span>
+  (vertico-mode 1))
+
+(<span style="font-weight: bold;">use-package</span> orderless
+  <span style="font-weight: bold;">:ensure</span> t
+  <span style="font-weight: bold;">:config</span>
+  (<span style="font-weight: bold;">setq</span> completion-styles '(orderless basic)
+        completion-category-overrides '((file (styles partial-completion)))
+        completion-category-defaults nil))
+
+<span style="font-weight: bold; font-style: italic;">;; </span><span style="font-weight: bold; font-style: italic;">from https://protesilaos.com/codelog/2026-04-30-emacs-decent-default-sacha-chua/
+</span>(<span style="font-weight: bold;">defun</span> <span style="font-weight: bold;">prot/keyboard-quit-dwim</span> ()
+  <span style="font-style: italic;">"Do-What-I-Mean behaviour for a general `</span><span style="font-weight: bold; font-style: italic; text-decoration: underline;">keyboard-quit</span><span style="font-style: italic;">'.
+
+  The generic `</span><span style="font-weight: bold; font-style: italic; text-decoration: underline;">keyboard-quit</span><span style="font-style: italic;">' does not do the expected thing when
+  the minibuffer is open.  Whereas we want it to close the
+  minibuffer, even without explicitly focusing it.
+
+  The DWIM behaviour of this command is as follows:
+
+  - When the region is active, disable it.
+  - When a minibuffer is open, but not focused, close the minibuffer.
+  - When the Completions buffer is selected, close it.
+  - In every other case use the regular `</span><span style="font-weight: bold; font-style: italic; text-decoration: underline;">keyboard-quit</span><span style="font-style: italic;">'."</span>
+  (<span style="font-weight: bold;">interactive</span>)
+  (<span style="font-weight: bold;">cond</span>
+   ((region-active-p)
+    (keyboard-quit))
+   ((derived-mode-p 'completion-list-mode)
+    (delete-completion-window))
+   ((&gt; (minibuffer-depth) 0)
+    (abort-recursive-edit))
+   (t
+    (keyboard-quit))))
+
+(keymap-global-set <span style="font-style: italic;">"C-g"</span> 'prot/keyboard-quit-dwim)
+
+(keymap-global-set <span style="font-style: italic;">"C-x C-o"</span> 'other-window)
+
+<span style="font-weight: bold; font-style: italic;">;; </span><span style="font-weight: bold; font-style: italic;">go to the thumb
+</span>(keymap-global-set <span style="font-style: italic;">"M-h"</span> 'backward-char)
+(keymap-global-set <span style="font-style: italic;">"M-n"</span> 'next-line)
+(keymap-global-set <span style="font-style: italic;">"M-p"</span> 'previous-line)
+(keymap-global-set <span style="font-style: italic;">"M-l"</span> 'forward-char)
+(keymap-global-set <span style="font-style: italic;">"M-a"</span> 'beginning-of-visual-line)
+(keymap-global-set <span style="font-style: italic;">"M-e"</span> 'end-of-visual-line)
+(keymap-global-set <span style="font-style: italic;">"M-SPC"</span> 'set-mark-command)
+(keymap-global-set <span style="font-style: italic;">"M-k"</span> 'kill-visual-line)
+
+<span style="font-weight: bold; font-style: italic;">;; </span><span style="font-weight: bold; font-style: italic;">Set up package.el to work with MELPA
+</span>(<span style="font-weight: bold;">require</span> '<span style="font-weight: bold; text-decoration: underline;">package</span>)
+(add-to-list 'package-archives
+             '(<span style="font-style: italic;">"melpa"</span> . <span style="font-style: italic;">"https://melpa.org/packages/"</span>))
+
+(<span style="font-weight: bold;">use-package</span> marginalia
+  <span style="font-weight: bold;">:ensure</span> t
+  <span style="font-weight: bold;">:config</span>
+  (marginalia-mode 1))
+
+(<span style="font-weight: bold;">use-package</span> org
+  <span style="font-weight: bold;">:ensure</span> nil
+  <span style="font-weight: bold;">:config</span>
+  (<span style="font-weight: bold;">unbind-key</span> <span style="font-style: italic;">"M-h"</span> 'org-mode-map)
+  (keymap-global-set <span style="font-style: italic;">"C-c h"</span> 'org-mark-element)
+  (keymap-global-set <span style="font-style: italic;">"C-c l"</span> #'org-store-link)
+  (keymap-global-set <span style="font-style: italic;">"C-c a"</span> #'org-agenda)
+  (keymap-global-set <span style="font-style: italic;">"C-c c"</span> #'org-capture)
+  (<span style="font-weight: bold;">setq</span> org-directory (expand-file-name <span style="font-style: italic;">"~/Documents/org/"</span>)
+        org-agenda-files (list org-directory)
+        org-capture-templates '((<span style="font-style: italic;">"b"</span> <span style="font-style: italic;">"Bookmark"</span> entry (file <span style="font-style: italic;">"bookmarks.org"</span>)
+                                 <span style="font-style: italic;">"* [[%x][%^{description}]]\n:PROPERTITES:\n:CREATED: %U\n:END:\n\n%?"</span> <span style="font-weight: bold;">:empty-lines</span> 1)
+                                (<span style="font-style: italic;">"r"</span> <span style="font-style: italic;">"Random thought"</span> entry (file+headline <span style="font-style: italic;">"notes.org"</span> <span style="font-style: italic;">"Inbox"</span>)
+                                 <span style="font-style: italic;">"* %? :thought:\n:PROPERTITES:\n:CREATED: %U\n:END:\n\n"</span> <span style="font-weight: bold;">:empty-lines</span> 1)
+                                (<span style="font-style: italic;">"t"</span> <span style="font-style: italic;">"Task"</span> entry (file+headline <span style="font-style: italic;">"notes.org"</span> <span style="font-style: italic;">"Tasks"</span>)
+                                 <span style="font-style: italic;">"* TODO %? \n:PROPERTITES:\n:CREATED: %U\n:END:\n\n"</span> <span style="font-weight: bold;">:empty-lines</span> 1))
+        org-imenu-depth 7
+        org-ellipsis <span style="font-style: italic;">" &#9660;"</span>
+        org-cycle-separator-lines 0
+        org-startup-folded 'content
+        org-todo-keywords '((sequence <span style="font-style: italic;">"TODO(t)"</span> <span style="font-style: italic;">"MAYBE(m)"</span> <span style="font-style: italic;">"|"</span> <span style="font-style: italic;">"CANCELLED(c@)"</span> <span style="font-style: italic;">"DONE(d!)"</span>))
+        org-log-done 'time
+        org-log-into-drawer t
+        org-log-redeadline 'time
+        org-log-reschedule 'time
+        org-return-follows-link t
+        org-link-context-for-files t
+        org-link-keep-stored-after-insertion nil
+        org-id-link-to-org-use-id 'create-if-interactive-and-no-custom-id
+        org-icalendar-use-scheduled '(event-if-not-todo event-if-todo-not-done todo-start)
+        org-icalendar-use-deadline '(event-if-todo-not-done event-if-not-todo todo-due) 
+        org-icalendar-include-todo t
+        org-hide-leading-stars t
+        org-html-doctype <span style="font-style: italic;">"html5"</span>
+        org-html-html5-fancy t
+        org-html-preamble nil
+        org-html-postamble nil
+        org-html-use-infojs nil)
+  (add-to-list 'safe-local-variable-values '(org-hide-leading-stars . t))
+  (add-to-list 'safe-local-variable-values '(org-hide-macro-markers . t)))
+
+(<span style="font-weight: bold;">use-package</span> htmlize
+  <span style="font-weight: bold;">:ensure</span> t)
+
+(<span style="font-weight: bold;">use-package</span> denote
+  <span style="font-weight: bold;">:ensure</span> t
+  <span style="font-weight: bold;">:hook</span> (dired-mode . denote-dired-mode)
+  <span style="font-weight: bold;">:bind</span>
+  ((<span style="font-style: italic;">"C-c n n"</span> . denote)
+   (<span style="font-style: italic;">"C-c n r"</span> . denote-rename-file)
+   (<span style="font-style: italic;">"C-c n l"</span> . denote-link)
+   (<span style="font-style: italic;">"C-c n b"</span> . denote-backlinks)
+   (<span style="font-style: italic;">"C-c n d"</span> . denote-dired)
+   (<span style="font-style: italic;">"C-c n g"</span> . denote-grep))
+  <span style="font-weight: bold;">:config</span>
+  (<span style="font-weight: bold;">setq</span> denote-directory (expand-file-name <span style="font-style: italic;">"~/Documents/notes/"</span>))
+  (denote-rename-buffer-mode 1))
+
+(<span style="font-weight: bold;">use-package</span> undo-fu
+  <span style="font-weight: bold;">:ensure</span> t
+  <span style="font-weight: bold;">:config</span>
+  (global-unset-key (kbd <span style="font-style: italic;">"C-z"</span>))
+  (keymap-global-set <span style="font-style: italic;">"C-x u"</span> 'undo-fu-only-undo)
+  (keymap-global-set <span style="font-style: italic;">"C-x C-u"</span> 'undo-fu-only-undo)
+  (keymap-global-set <span style="font-style: italic;">"C-M--"</span> 'undo-fu-only-redo))
+
+(<span style="font-weight: bold;">use-package</span> company
+  <span style="font-weight: bold;">:ensure</span> t)
+
+(<span style="font-weight: bold;">use-package</span> auctex
+  <span style="font-weight: bold;">:ensure</span> t)
+
+(<span style="font-weight: bold;">use-package</span> dired
+  <span style="font-weight: bold;">:ensure</span> nil
+  <span style="font-weight: bold;">:config</span>
+  (<span style="font-weight: bold;">setq</span> dired-kill-when-opening-new-dired-buffer t)
+  (<span style="font-weight: bold;">setq</span> dired-auto-revert-buffer #'dired-directory-changed-p) <span style="font-weight: bold; font-style: italic;">; </span><span style="font-weight: bold; font-style: italic;">also see `</span><span style="font-weight: bold; font-style: italic; text-decoration: underline;">dired-do-revert-buffer</span><span style="font-weight: bold; font-style: italic;">'
+</span>  (<span style="font-weight: bold;">setq</span> dired-clean-up-buffers-too t)
+  (<span style="font-weight: bold;">setq</span> dired-clean-confirm-killing-deleted-buffers t)
+  (<span style="font-weight: bold;">setq</span> dired-recursive-copies 'always)
+  (<span style="font-weight: bold;">setq</span> dired-recursive-deletes 'always)
+  (<span style="font-weight: bold;">setq</span> dired-create-destination-dirs 'ask)
+  (<span style="font-weight: bold;">setq</span> dired-create-destination-dirs-on-trailing-dirsep t)
+  (<span style="font-weight: bold;">setq</span> dired-listing-switches <span style="font-style: italic;">"-AGFhlv --group-directories-first --time-style=long-iso"</span>))
+
+(<span style="font-weight: bold;">defun</span> <span style="font-weight: bold;">edit-init-file</span> ()
+  <span style="font-style: italic;">"Edit the init file."</span>
+  (<span style="font-weight: bold;">interactive</span>)
+  (find-file user-init-file))
+
+(<span style="font-weight: bold;">defun</span> <span style="font-weight: bold;">my/browse-url-at-point</span> (arg)
+  (<span style="font-weight: bold;">interactive</span> <span style="font-style: italic;">"P"</span>)
+  (<span style="font-weight: bold;">let</span> ((browse-url-browser-function
+         (<span style="font-weight: bold;">if</span> arg
+             browse-url-secondary-browser-function
+           browse-url-browser-function)))
+    (browse-url-at-point)))
+
+(keymap-global-set <span style="font-style: italic;">"C-c o"</span> 'my/browse-url-at-point)
+
+(load <span style="font-style: italic;">"server"</span>)
+(<span style="font-weight: bold;">unless</span> (server-running-p) (server-start))
+
+</code></pre>
+</div>
+</div>
+<div id="postamble" class="status">
+<p class="date">Date: 2026-11-29 Sun 18:48</p>
+</div>
+</body>
+</html>

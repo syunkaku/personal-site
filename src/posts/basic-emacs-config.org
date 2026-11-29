@@ -1,0 +1,228 @@
+#+TITLE: ref: Basic configurations of Emacs
+#+DATE: <2026-11-29 Sun 18:48>
+
+For my own reference - sometimes I need to configuer Emacs as a basic editor on a machine where I don't want to login to my codeberg to grab a copy of my dotfiles.
+
+#+begin_src elisp
+  ;; -*- lexical-binding: t; -*-
+  (setq make-backup-files nil
+        calendar-week-start-day 1
+        large-file-warning-threshold 100000000
+        vc-follow-symlinks t
+        inhibit-startup-screen t
+        system-time-locale "en_US.UTF-8"
+        x-stretch-cursor t
+        confirm-kill-processes nil
+        view-read-only t
+        gc-cons-threshold 100000000
+        redisplay-skip-fontification-on-input t
+        highlight-nonselected-windows nil
+        kill-do-not-save-duplicates t
+        window-combination-resize t
+        help-window-select t
+        use-short-answers t
+        history-delete-duplicates t
+        mml-secure-openpgp-sign-with-sender t
+        read-process-output-max (* 4 1024 1024)
+        isearch-lazy-count t
+        lazy-count-prefix-format "(%s/%s) "
+        lazy-count-suffix-format nil
+        diff-font-lock-syntax nil
+        ediff-split-window-function 'split-window-horizontally
+        ediff-window-setup-function 'ediff-setup-windows-plain
+        mml-secure-openpgp-encrypt-to-self t
+        mml-secure-openpgp-sign-with-sender t
+        mml-secure-smime-encrypt-to-self t
+        mml-secure-smime-sign-with-sender t
+        message-forward-as-mime t
+        epa-keys-select-method 'minibuffer
+        help-window-keep-selected t
+        proced-auto-update-flag 'visible
+        proced-enable-color-flag t
+        browse-url-browser-function 'browse-url-default-browser
+        browse-url-secondary-browser-function 'eww-browse-url
+        read-file-name-completion-ignore-case t
+        read-buffer-completion-ignore-case t
+        completion-ignore-case t
+        epg-pinentry-mode 'loopback
+        bookmark-save-flag 1)
+
+  (setq-default truncate-lines t
+    	      backup-inhibited t
+    	      bidi-display-reordering 'left-to-right
+    	      bidi-paragraph-direction 'left-to-right
+    	      bidi-inhibit-bpa t
+    	      cursor-in-non-selected-windows nil)
+
+  ;;(add-to-list 'default-frame-alist '(font . "DejaVu Sans Mono-13"))
+
+  (tool-bar-mode -1)
+  (global-visual-line-mode t)
+  (which-key-mode 1)
+  (delete-selection-mode 1)
+
+  (use-package vertico
+    :ensure t
+    :config
+    (vertico-mode 1))
+
+  (use-package orderless
+    :ensure t
+    :config
+    (setq completion-styles '(orderless basic)
+    	completion-category-overrides '((file (styles partial-completion)))
+    	completion-category-defaults nil))
+
+  ;; from https://protesilaos.com/codelog/2026-04-30-emacs-decent-default-sacha-chua/
+  (defun prot/keyboard-quit-dwim ()
+    "Do-What-I-Mean behaviour for a general `keyboard-quit'.
+
+    The generic `keyboard-quit' does not do the expected thing when
+    the minibuffer is open.  Whereas we want it to close the
+    minibuffer, even without explicitly focusing it.
+
+    The DWIM behaviour of this command is as follows:
+
+    - When the region is active, disable it.
+    - When a minibuffer is open, but not focused, close the minibuffer.
+    - When the Completions buffer is selected, close it.
+    - In every other case use the regular `keyboard-quit'."
+    (interactive)
+    (cond
+     ((region-active-p)
+      (keyboard-quit))
+     ((derived-mode-p 'completion-list-mode)
+      (delete-completion-window))
+     ((> (minibuffer-depth) 0)
+      (abort-recursive-edit))
+     (t
+      (keyboard-quit))))
+
+  (keymap-global-set "C-g" 'prot/keyboard-quit-dwim)
+
+  (keymap-global-set "C-x C-o" 'other-window)
+
+  ;; go to the thumb
+  (keymap-global-set "M-h" 'backward-char)
+  (keymap-global-set "M-n" 'next-line)
+  (keymap-global-set "M-p" 'previous-line)
+  (keymap-global-set "M-l" 'forward-char)
+  (keymap-global-set "M-a" 'beginning-of-visual-line)
+  (keymap-global-set "M-e" 'end-of-visual-line)
+  (keymap-global-set "M-SPC" 'set-mark-command)
+  (keymap-global-set "M-k" 'kill-visual-line)
+
+  ;; Set up package.el to work with MELPA
+  (require 'package)
+  (add-to-list 'package-archives
+               '("melpa" . "https://melpa.org/packages/"))
+
+  (use-package marginalia
+    :ensure t
+    :config
+    (marginalia-mode 1))
+
+  (use-package org
+    :ensure nil
+    :config
+    (unbind-key "M-h" 'org-mode-map)
+    (keymap-global-set "C-c h" 'org-mark-element)
+    (keymap-global-set "C-c l" #'org-store-link)
+    (keymap-global-set "C-c a" #'org-agenda)
+    (keymap-global-set "C-c c" #'org-capture)
+    (setq org-directory (expand-file-name "~/Documents/org/")
+    	org-agenda-files (list org-directory)
+    	org-capture-templates '(("b" "Bookmark" entry (file "bookmarks.org")
+    				 "* [[%x][%^{description}]]\n:PROPERTITES:\n:CREATED: %U\n:END:\n\n%?" :empty-lines 1)
+    				("r" "Random thought" entry (file+headline "notes.org" "Inbox")
+    				 "* %? :thought:\n:PROPERTITES:\n:CREATED: %U\n:END:\n\n" :empty-lines 1)
+    				("t" "Task" entry (file+headline "notes.org" "Tasks")
+    				 "* TODO %? \n:PROPERTITES:\n:CREATED: %U\n:END:\n\n" :empty-lines 1))
+    	org-imenu-depth 7
+    	org-ellipsis " ▼"
+    	org-cycle-separator-lines 0
+    	org-startup-folded 'content
+    	org-todo-keywords '((sequence "TODO(t)" "MAYBE(m)" "|" "CANCELLED(c@)" "DONE(d!)"))
+    	org-log-done 'time
+    	org-log-into-drawer t
+    	org-log-redeadline 'time
+    	org-log-reschedule 'time
+    	org-return-follows-link t
+    	org-link-context-for-files t
+    	org-link-keep-stored-after-insertion nil
+    	org-id-link-to-org-use-id 'create-if-interactive-and-no-custom-id
+    	org-icalendar-use-scheduled '(event-if-not-todo event-if-todo-not-done todo-start)
+    	org-icalendar-use-deadline '(event-if-todo-not-done event-if-not-todo todo-due) 
+    	org-icalendar-include-todo t
+    	org-hide-leading-stars t
+    	org-html-doctype "html5"
+    	org-html-html5-fancy t
+    	org-html-preamble nil
+    	org-html-postamble nil
+    	org-html-use-infojs nil)
+    (add-to-list 'safe-local-variable-values '(org-hide-leading-stars . t))
+    (add-to-list 'safe-local-variable-values '(org-hide-macro-markers . t)))
+
+  (use-package htmlize
+    :ensure t)
+
+  (use-package denote
+    :ensure t
+    :hook (dired-mode . denote-dired-mode)
+    :bind
+    (("C-c n n" . denote)
+     ("C-c n r" . denote-rename-file)
+     ("C-c n l" . denote-link)
+     ("C-c n b" . denote-backlinks)
+     ("C-c n d" . denote-dired)
+     ("C-c n g" . denote-grep))
+    :config
+    (setq denote-directory (expand-file-name "~/Documents/notes/"))
+    (denote-rename-buffer-mode 1))
+
+  (use-package undo-fu
+    :ensure t
+    :config
+    (global-unset-key (kbd "C-z"))
+    (keymap-global-set "C-x u" 'undo-fu-only-undo)
+    (keymap-global-set "C-x C-u" 'undo-fu-only-undo)
+    (keymap-global-set "C-M--" 'undo-fu-only-redo))
+
+  (use-package company
+    :ensure t)
+
+  (use-package auctex
+    :ensure t)
+
+  (use-package dired
+    :ensure nil
+    :config
+    (setq dired-kill-when-opening-new-dired-buffer t)
+    (setq dired-auto-revert-buffer #'dired-directory-changed-p) ; also see `dired-do-revert-buffer'
+    (setq dired-clean-up-buffers-too t)
+    (setq dired-clean-confirm-killing-deleted-buffers t)
+    (setq dired-recursive-copies 'always)
+    (setq dired-recursive-deletes 'always)
+    (setq dired-create-destination-dirs 'ask)
+    (setq dired-create-destination-dirs-on-trailing-dirsep t)
+    (setq dired-listing-switches "-AGFhlv --group-directories-first --time-style=long-iso"))
+
+  (defun edit-init-file ()
+    "Edit the init file."
+    (interactive)
+    (find-file user-init-file))
+
+  (defun my/browse-url-at-point (arg)
+    (interactive "P")
+    (let ((browse-url-browser-function
+           (if arg
+               browse-url-secondary-browser-function
+             browse-url-browser-function)))
+      (browse-url-at-point)))
+
+  (keymap-global-set "C-c o" 'my/browse-url-at-point)
+
+  (load "server")
+  (unless (server-running-p) (server-start))
+
+#+end_src
