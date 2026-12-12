@@ -1,0 +1,187 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>呼吸练习 · 4秒吸气8秒呼气</title><meta name="description" content="吸气4秒、呼气8秒，每秒提示音的呼吸练习。"><meta name="theme-color" content="#285e4c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="呼吸练习"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><style>html{color-scheme:light dark}body{margin:0;background:light-dark(#eff5f3,#102219);padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #79aa96;outline-offset:3px}</style></head><body><div id="breath-practice">
+  <div class="bp-app">
+    <div class="bp-languages" role="group"><button type="button" lang="zh-CN">中文</button><button type="button" lang="en">English</button><button type="button" lang="ja">日本語</button></div>
+    <h2>1 : 2 呼吸练习</h2>
+    <p class="bp-sub">吸气 4 秒 · 呼气 8 秒 · 每秒一声</p>
+    <div class="bp-orb"><div class="bp-fill"></div><div class="bp-display"><div class="bp-phase" aria-live="polite">准备开始</div><div class="bp-count">4 : 8</div><div class="bp-tone">吸气高音 · 呼气低音</div></div></div>
+    <label class="bp-duration-label">练习时长 <span><input class="bp-duration" type="number" min="1" step="1" value="3" inputmode="numeric" aria-label="练习时长（分钟）"> 分钟</span></label>
+    <button class="bp-toggle cursor-interaction" type="button">开始</button>
+    <div class="bp-stats"><span class="bp-cycles">完成 0 轮</span><span class="bp-time">00:00</span></div>
+    <label class="bp-volume-label">音量<input class="bp-volume" type="range" min="0" max="100" value="35" aria-label="提示音音量"></label>
+    <p class="bp-error" role="alert"></p>
+    <p id="offline-status" class="bp-sub" style="margin:18px 0 0" aria-live="polite">正在准备离线使用…</p>
+  </div>
+</div>
+<style>
+#breath-practice{color-scheme:light dark;font-family:system-ui,sans-serif;padding:16px 0}
+#breath-practice *{box-sizing:border-box}
+#breath-practice .bp-app{max-width:400px;margin:auto;padding:28px 24px;background:light-dark(#f0f6f3,#162a23);color:light-dark(#233e37,#e0ede7);border-radius:24px;text-align:center}
+#breath-practice .bp-languages{display:flex;justify-content:center;margin:0 auto 20px;gap:3px}
+#breath-practice .bp-languages button{min-height:44px;border:none;border-radius:12px;padding:0 12px;background:transparent;color:inherit;font:500 14px system-ui}
+#breath-practice .bp-languages button[aria-pressed=true]{background:light-dark(#dcebe3,#38694f)}
+#breath-practice h2{font-size:24px;font-weight:500;margin:0 0 8px}
+#breath-practice .bp-sub{color:light-dark(#567166,#a6beb2);font-size:14px;margin:0 0 24px}
+#breath-practice .bp-orb{width:210px;height:210px;margin:0 auto 24px;border-radius:50%;position:relative;background:light-dark(#dcebe3,#243f32);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#breath-practice .bp-fill{position:absolute;inset:0;border-radius:50%;background:light-dark(#afd6c3,#38694f);transform:scale(var(--breath-scale,.55));transition:transform .1s linear}
+#breath-practice .bp-display{position:relative}
+#breath-practice .bp-phase{font-size:24px;font-weight:500}
+#breath-practice .bp-count{font-size:52px;font-variant-numeric:tabular-nums;margin:4px 0}
+#breath-practice .bp-tone{font-size:12px}
+#breath-practice .bp-toggle{width:100%;min-height:50px;border:0;border-radius:14px;background:light-dark(#285e4c,#acd6c1);color:light-dark(#fff,#142b21);font:500 18px system-ui}
+#breath-practice .bp-toggle:disabled{opacity:.6}
+#breath-practice .bp-duration-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;font-size:14px}
+#breath-practice .bp-duration{width:82px;min-height:44px;padding:8px;border:1px solid light-dark(#9bb7aa,#527663);border-radius:9px;background:light-dark(#fff,#243f32);color:inherit;font:inherit;font-size:16px;text-align:center}
+#breath-practice .bp-stats{display:flex;justify-content:space-between;gap:12px;margin:20px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#breath-practice .bp-volume-label{display:flex;align-items:center;gap:16px;font-size:14px}
+#breath-practice .bp-volume{flex:1;min-width:0;accent-color:light-dark(#285e4c,#acd6c1);height:44px}
+#breath-practice .bp-error{color:light-dark(#9a3030,#ffaaa4);font-size:14px;margin:0}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('breath-practice');
+const el=name=>root.querySelector('.bp-'+name);
+let audio,running=false,timer,origin=0,next=0,version=0,startedAt=0,duration=180;
+const words={
+ title:['1 : 2 呼吸练习','1 : 2 Breathing','1 : 2 呼吸練習'],
+ sub:['吸气 4 秒 · 呼气 8 秒 · 每秒一声','4 s in · 8 s out · One tone per second','4秒吸って、8秒吐く · 毎秒1音'],
+ ready:['准备开始','Ready','準備完了'], start:['开始','Start','開始'],stop:['结束','Stop','終了'],
+ inhale:['吸气','Inhale','吸う'],exhale:['呼气','Exhale','吐く'],
+ high:['高音 · 缓缓吸气','High tone · Breathe in slowly','高い音 · ゆっくり吸う'],
+ low:['低音 · 缓缓呼气','Low tone · Breathe out slowly','低い音 · ゆっくり吐く'],
+ hint:['吸气高音 · 呼气低音','High: inhale · Low: exhale','吸うときは高音 · 吐くときは低音'],
+ duration:['练习时长','Duration','練習時間'],unit:['分钟','min','分'],volume:['音量','Volume','音量'],
+ rounds:['完成 # 轮','Rounds: #','# 回完了'],done:['练习完成','Complete','練習完了'],
+ summary:['已完成 # 分钟','# min completed','# 分間の練習が終了しました'],
+ stopped:['已结束','Stopped','終了しました'],
+ invalid:['请输入大于或等于 1 的整数分钟数','Enter a whole number of minutes (at least 1).','1以上の整数で分数を入力してください。'],
+ audio:['声音未能启动，请再次点击开始。','Audio unavailable. Tap Start again.','音声を再生できません。もう一度「開始」を押してください。'],
+ pending:['正在准备离线使用…','Preparing offline access…','オフライン利用の準備中…'],
+ cached:['已可离线使用','Ready for offline use','オフラインで利用できます'],
+ offline:['离线模式 · 可正常练习','Offline · Ready to practice','オフライン · 練習できます'],
+ local:['可直接练习；离线安装请通过 HTTPS 访问','Ready to practice. Use HTTPS for offline installation.','練習できます。オフライン利用には HTTPS が必要です。'],
+ unsupported:['此浏览器暂不支持离线缓存','Offline caching is not supported.','このブラウザはオフライン保存に対応していません。'],
+ failed:['离线缓存未完成，请联网刷新重试','Offline setup failed. Reconnect and reload.','保存できませんでした。オンラインで再読み込みしてください。'],
+ language:['界面语言','Language','表示言語']
+};
+const langs=['zh-CN','en','ja'],key='breath-language:'+location.pathname;
+let lang=0;
+try{lang=Math.max(0,langs.indexOf(localStorage.getItem(key)))}catch{}
+const t=(id,n)=>words[id][lang].replace('#',String(n));
+const labels=new Map();
+function label(node,id,n){
+ labels.set(node,[id,n]);
+ const value=id?t(id,n):'';
+ if(node.textContent!==value)node.textContent=value;
+}
+const languages=el('languages');
+function translate(){
+ document.documentElement.lang=langs[lang];document.title=t('title');
+ languages.setAttribute('aria-label',t('language'));
+ languages.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===lang)));
+ root.querySelector('h2').textContent=t('title');
+ el('sub').textContent=t('sub');
+ el('duration-label').firstChild.nodeValue=t('duration')+' ';
+ el('duration-label').querySelector('span').lastChild.nodeValue=' '+t('unit');
+ el('volume-label').firstChild.nodeValue=t('volume');
+ el('duration').setAttribute('aria-label',t('duration')+' ('+t('unit')+')');
+ el('volume').setAttribute('aria-label',t('volume'));
+ for(const [node,[id,n]] of labels)label(node,id,n);
+}
+languages.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{
+ lang=i;try{localStorage.setItem(key,langs[i])}catch{}translate();
+}));
+label(el('phase'),'ready');label(el('tone'),'hint');label(el('toggle'),'start');label(el('cycles'),'rounds',0);
+translate();
+const nodes=new Set();
+const clock=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+function showStats(elapsed){
+ label(el('cycles'),'rounds',Math.floor(elapsed/12));
+ el('time').textContent=clock(Math.floor(elapsed))+' / '+clock(duration);
+}
+function tone(when,inhale){
+ const osc=audio.createOscillator(),gain=audio.createGain();
+ osc.type=inhale?'sine':'triangle';osc.frequency.value=inhale?660:330;
+ const volume=Number(el('volume').value)/100*.22;
+ gain.gain.setValueAtTime(0,when);
+ gain.gain.linearRampToValueAtTime(volume,when+.015);
+ gain.gain.exponentialRampToValueAtTime(.0001,when+.16);
+ osc.connect(gain);gain.connect(audio.destination);nodes.add(osc);
+ osc.onended=()=>{nodes.delete(osc);osc.disconnect();gain.disconnect()};
+ osc.start(when);osc.stop(when+.18);
+}
+function tick(){
+ if(!running)return;
+ const now=audio.currentTime,t=Math.max(0,now-origin);
+ const elapsed=Math.max(0,(performance.now()-startedAt)/1000);
+ if(elapsed>=duration){showStats(duration);stop(true);return}
+ // Skip missed ticks after a suspended page; never play a burst of old tones.
+ if(origin+next<now-.1)next=Math.ceil(t);
+ while(origin+next<now+.1&&origin+next<now+duration-elapsed){tone(Math.max(now,origin+next),next%12<4);next++}
+ const seconds=Math.floor(t),p=seconds%12,inhale=p<4;
+ label(el('phase'),inhale?'inhale':'exhale');
+ el('count').textContent=inhale?4-p:12-p;
+ label(el('tone'),inhale?'high':'low');
+ const progress=t%12;
+ root.style.setProperty('--breath-scale',progress<4?.55+.45*progress/4:1-.45*(progress-4)/8);
+ showStats(elapsed);
+}
+function stop(completed=false){
+ version++;running=false;clearInterval(timer);
+ for(const node of nodes){try{node.stop()}catch(e){}}
+ nodes.clear();el('toggle').disabled=false;label(el('toggle'),'start');
+ el('duration').disabled=false;
+ label(el('phase'),completed?'done':'stopped');el('count').textContent=completed===true?'✓':'4 : 8';
+ label(el('tone'),completed?'summary':'hint',duration/60);root.style.setProperty('--breath-scale','.55');
+ if(audio)audio.suspend().catch(()=>{});
+}
+el('toggle').addEventListener('click',async()=>{
+ if(running){stop();return}
+ const minutes=Number(el('duration').value);
+ if(!Number.isSafeInteger(minutes)||minutes<1||!Number.isSafeInteger(minutes*60)){
+  label(el('error'),'invalid');el('duration').focus();return;
+ }
+ duration=minutes*60;
+ const attempt=++version;el('toggle').disabled=true;label(el('error'),'');
+ el('duration').disabled=true;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)throw Error('Audio unavailable');
+  if(!audio)audio=new Audio();
+  await audio.resume();
+  if(attempt!==version)return;
+  if(audio.state!=='running')throw Error('Audio blocked');
+  origin=audio.currentTime;startedAt=performance.now();next=0;running=true;
+  el('toggle').disabled=false;label(el('toggle'),'stop');tick();timer=setInterval(tick,25);
+ }catch(e){el('toggle').disabled=false;el('duration').disabled=false;label(el('error'),'audio')}
+});
+window.addEventListener('pagehide',()=>stop());
+(()=>{
+ const status=document.getElementById('offline-status');
+ let prepared=false;
+ let issue='';
+ const show=()=>label(status,prepared?(navigator.onLine?'cached':'offline'):issue||'pending');
+ show();
+ window.addEventListener('online',show);window.addEventListener('offline',show);
+ if(location.protocol==='file:'){label(status,issue='local');return}
+ if(!('serviceWorker' in navigator)){label(status,issue='unsupported');return}
+ function confirm(worker){
+  const channel=new MessageChannel();
+  channel.port1.onmessage=event=>{prepared=event.data.ready===true;show();channel.port1.close()};
+  worker.postMessage({type:'OFFLINE_STATUS'},[channel.port2]);
+ }
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
+  if(reg.active)confirm(reg.active);
+  function watch(worker){
+   if(!worker)return;
+   worker.addEventListener('statechange',()=>{
+    if(worker.state==='activated')confirm(worker);
+    if(worker.state==='redundant'&&!prepared)label(status,issue='failed');
+   });
+  }
+  watch(reg.installing);
+  reg.addEventListener('updatefound',()=>watch(reg.installing));
+ }).catch(()=>{label(status,issue='failed')});
+})();
+})();
+</script>
+</body></html>
